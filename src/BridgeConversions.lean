@@ -1,5 +1,6 @@
 import Mathlib
 import FCVendored.Combinatorics.Hypergraph.Uniform
+import ErdosProblems.Erdos1177.Defs
 import ErdosProblems.Erdos1177.Lift
 
 /-!
@@ -47,5 +48,35 @@ theorem mathlibHGToPlby_properColoring {V : Type u} {C : Type*}
     {Hm : Hypergraph V} {f : V → C} :
     Hm.IsProperColoring f ↔ Erdos1177.Hypergraph.ProperColoring (mathlibHGToPlby Hm) f :=
   Iff.rfl
+
+/-- For a set of vertices, `ncard = 3` (plby's edge-size predicate) is equivalent to
+`encard = 3` (FC/mathlib's uniformity predicate): `ncard = 3` forces the set to be finite
+(it is nonzero), and `encard = 3` forces it to be finite, so on finite sets `ncard` and
+`encard` agree. -/
+theorem ncard_eq_three_iff_encard_eq_three {α : Type*} {e : Set α} :
+    e.ncard = 3 ↔ e.encard = (3 : ℕ∞) := by
+  constructor
+  · intro h
+    have hf : e.Finite := Set.finite_of_ncard_ne_zero (by omega)
+    have H := hf.cast_ncard_eq
+    rw [h] at H
+    exact H.symm
+  · intro h
+    have hf : e.Finite := Set.finite_of_encard_eq_coe h
+    have H := hf.cast_ncard_eq
+    rw [h] at H
+    exact_mod_cast H
+
+/-- plby triple systems are exactly FC/mathlib 3-uniform hypergraphs (via the
+structural correspondence `plbyHGToMathlib`). -/
+theorem isTripleSystem_iff_isUniform_three {V : Type u} {H : Erdos1177.Hypergraph V} :
+    H.IsTripleSystem ↔ (plbyHGToMathlib H).IsUniform 3 := by
+  simp only [Erdos1177.Hypergraph.IsTripleSystem, Hypergraph.IsUniform,
+    plbyHGToMathlib_edgeSet]
+  constructor
+  · intro h e he
+    exact (ncard_eq_three_iff_encard_eq_three (e := e)).mp (h e he)
+  · intro h e he
+    exact (ncard_eq_three_iff_encard_eq_three (e := e)).mpr (h e he)
 
 end FC1177
