@@ -78,4 +78,25 @@ theorem chromaticCardinal_eq_of_hasChromatic {V : Type u} {X : UniformHypergraph
   have hleast : IsLeast (colorableSet X) κ := ⟨hmem, hle⟩
   exact IsLeast.csInf_eq hleast
 
+/-- **Hard direction**: if FC's `chromaticCardinal` of `X` is `κ` (with
+`0 < κ`), then the re-packed hypergraph has plby chromatic number `κ`.
+The `sInf` is attained (`csInf_mem`: cardinals are well-founded under `<`). -/
+theorem hasChromatic_of_chromaticCardinal_eq {V : Type u} {X : UniformHypergraph V 3}
+    {κ : Cardinal.{u}} (hκ : 0 < κ) (h : X.chromaticCardinal = κ) :
+    (mathlibHGToPlby X.toHypergraph).HasChromatic κ := by
+  have hS : sInf (colorableSet X) = κ := h
+  have hne : (colorableSet X).Nonempty := by
+    by_contra hE
+    have h0 : colorableSet X = ∅ := Set.not_nonempty_iff_eq_empty.mp hE
+    rw [h0, Cardinal.sInf_empty] at hS
+    exact (ne_of_lt hκ) hS
+  have hin : κ ∈ colorableSet X := hS ▸ csInf_mem hne
+  constructor
+  · exact mem_colorableSet_iff_colorableBy.mp hin
+  · intro θ hθ hcol
+    have : κ ≤ θ := by
+      rw [← hS]
+      exact csInf_le' (mem_colorableSet_iff_colorableBy.mpr hcol)
+    exact (not_le_of_gt hθ) this
+
 end FC1177
