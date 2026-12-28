@@ -79,4 +79,10 @@ theorem isTripleSystem_iff_isUniform_three {V : Type u} {H : Erdos1177.Hypergrap
   · intro h e he
     exact (ncard_eq_three_iff_encard_eq_three (e := e)).mpr (h e he)
 
+/-- Variant of `isTripleSystem_iff_isUniform_three` for a hypergraph given by
+its bare edge set (the shape produced by `Erdos1177.Hypergraph.mk`). -/
+theorem isTripleSystem_mk_iff_isUniform_three {V : Type u} {es : Set (Set V)} :
+    (Erdos1177.Hypergraph.mk es).IsTripleSystem ↔ (plbyHGToMathlib ⟨es⟩).IsUniform 3 :=
+  isTripleSystem_iff_isUniform_three
+
 end FC1177

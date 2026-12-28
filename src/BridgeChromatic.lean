@@ -78,18 +78,37 @@ theorem chromaticCardinal_eq_of_hasChromatic {V : Type u} {X : UniformHypergraph
   have hleast : IsLeast (colorableSet X) κ := ⟨hmem, hle⟩
   exact IsLeast.csInf_eq hleast
 
-/-- **Hard direction**: if FC's `chromaticCardinal` of `X` is `κ` (with
-`0 < κ`), then the re-packed hypergraph has plby chromatic number `κ`.
-The `sInf` is attained (`csInf_mem`: cardinals are well-founded under `<`). -/
+/-- The FC colorable-cardinal set of a `3`-uniform hypergraph is nonempty: if
+some edge exists the vertex type is inhabited and the identity coloring is
+proper; if there are no edges the empty function is proper. -/
+theorem colorableSet_nonempty {V : Type u} (X : UniformHypergraph V 3) :
+    (colorableSet X).Nonempty := by
+  by_cases hV : Nonempty V
+  · obtain ⟨v⟩ := hV
+    refine ⟨#, v, rfl, id, fun e he => ?_⟩
+    have hpos : (0 : ℕ∞) < ∅.encard := by
+      have hp : (0 : ℕ∞) < e.encard := Set.encard_pos.mpr (by norm_num)
+      rw [X.uniform e he] at hp
+      exact hp
+    rw [Set.encard_empty] at hpos
+    exact absurd hpos (by decide)
+  ·    refine ⟨0, ⟨fun x => hV ⟨x⟩⟩, fun _ => Fin.elim0, ?_⟩
+    intro e he
+    have hpos : (0 : ℕ∞) < ∅.encard := by
+      have hp : (0 : ℕ∞) < e.encard := Set.encard_pos.mpr (by norm_num)
+      rw [X.uniform e he] at hp
+      exact hp
+    rw [Set.encard_empty] at hpos
+    exact absurd hpos (by decide)
+
+/-- **Hard direction**: if FC's `chromaticCardinal` of `X` is `κ`, then the
+re-packed hypergraph has plby chromatic number `κ`. The `sInf` is attained
+(`csInf_mem`: cardinals are well-founded under `<`). -/
 theorem hasChromatic_of_chromaticCardinal_eq {V : Type u} {X : UniformHypergraph V 3}
-    {κ : Cardinal.{u}} (hκ : 0 < κ) (h : X.chromaticCardinal = κ) :
+    {κ : Cardinal.{u}} (h : X.chromaticCardinal = κ) :
     (mathlibHGToPlby X.toHypergraph).HasChromatic κ := by
   have hS : sInf (colorableSet X) = κ := h
-  have hne : (colorableSet X).Nonempty := by
-    by_contra hE
-    have h0 : colorableSet X = ∅ := Set.not_nonempty_iff_eq_empty.mp hE
-    rw [h0, Cardinal.sInf_empty] at hS
-    exact (ne_of_lt hκ) hS
+  have hne : (colorableSet X).Nonempty := colorableSet_nonempty X
   have hin : κ ∈ colorableSet X := hS ▸ csInf_mem hne
   constructor
   · exact mem_colorableSet_iff_colorableBy.mp hin

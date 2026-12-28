@@ -1,6 +1,8 @@
 import Mathlib
 import FC1177
 import ErdosProblems.Erdos1177.Proof
+import ErdosProblems.Erdos1177.FinalResultsUnconditional
+import BridgeUniform
 
 /-!
 # Erdős Problem 1177 — bridge from plby's formalization to the FC statements
@@ -33,22 +35,59 @@ Main plby theorems used
 `problem_1177_part2_unconditional` / `_aleph_one`,
 `problem_1177_part3_unconditional` / `_aleph_one`.
 
-Status: BUILD-1 PROBE — this file carries `sorry` placeholders while the
-vendored material is verified against Lean v4.33.0 / mathlib v4.33.0. The
-final package will be sorry-free (bridge proofs + 4 controls).
+The three FC theorems below are proved from plby's unconditional headline
+results via the conversions of `BridgeConversions` / `BridgeChromatic` /
+`BridgeUniform`. Sorry-free.
 -/
 
 namespace FC1177
 
 open Cardinal
 
+/-- Erdős #1177 part (1): from plby's `problem_1177_part1_aleph_one` via the
+FTS/uniform-hypergraph re-packing and the chromatic + embedding bridge. -/
 theorem erdos_1177.parts.i : parts_i_statement := by
-  sorry
+  intro W instW G h
+  let G' := ftsOfUniform G
+  have hfg : G'.FGnonempty (aleph 1 : Cardinal.{u}) :=
+    hacc_iff_FGnonempty G |>.mp h
+  obtain ⟨W₀, H₀, htri, hchrom, hnot⟩ :=
+    Erdos1177.problem_1177_part1_aleph_one G' hfg
+  refine ⟨W₀, FTS.decV ⟨⟨H₀.edges⟩⟩, uniformOfFTS ⟨⟨H₀.edges⟩⟩, ?_, ?_, ?_⟩
+  · exact chromaticCardinal_eq_of_hasChromatic hchrom
+  · rintro happ
+    exact hnot (embeds_uniformOfFTS ⟨⟨H₀.edges⟩⟩ |>.mp happ)
+  · exact hW
 
+/-- Erdős #1177 part (2): the intersection assertion fails; the counterexample
+is plby's `problem_1177_part2_aleph_one` pair, re-packed as uniform
+hypergraphs. -/
 theorem erdos_1177.parts.ii : parts_ii_statement := by
-  sorry
+  intro hAll
+  obtain ⟨G₀, H₀, hg, hh, hnot⟩ := Erdos1177.problem_1177_part2_aleph_one.{u}
+  let G₁ := uniformOfFTS G₀
+  let H₁ := uniformOfFTS H₀
+  have hG : G₁.HasAvoidingChromaticCardinal (aleph 1 : Cardinal.{u}) :=
+    (hacc_iff_FGnonempty G₁ |>.mpr) (hacc_iff_FGnonempty G₀ |>.mp hg)
+  have hH : H₁.HasAvoidingChromaticCardinal (aleph 1 : Cardinal.{u}) :=
+    (hacc_iff_FGnonempty H₁ |>.mpr) (hacc_iff_FGnonempty H₀ |>.mp hh)
+  obtain ⟨V, decV, X, hX, hgX, hHX⟩ := hAll G₁ H₁ hG hH
+  refine hnot ⟨V, X.toHypergraph, ?_, ?_, ?_, ?_⟩
+  · rw [← isTripleSystem_mk_iff_isUniform_three]
+    intro e he
+    exact X.uniform e he
+  · exact hasChromatic_of_chromaticCardinal_eq (X := X) hX
+  · rintro hem
+    exact hgX (appears_iff_embeds (ftsOfUniform G₁) X |>.mpr hem)
+  · rintro hem
+    exact hHX (appears_iff_embeds (ftsOfUniform H₁) X |>.mpr hem)
 
+/-- Erdős #1177 part (3): exact-spectrum homogeneity via plby's
+`problem_1177_part3_aleph_one`. -/
 theorem erdos_1177.parts.iii : parts_iii_statement := by
-  sorry
+  intro W instW G κ μ hκ hμ h
+  have hfg : (ftsOfUniform G).FGnonempty κ := hacc_iff_FGnonempty G |>.mp h
+  exact hacc_iff_FGnonempty G |>.mpr
+    (Erdos1177.problem_1177_part3_aleph_one (ftsOfUniform G) hfg μ hμ)
 
 end FC1177
