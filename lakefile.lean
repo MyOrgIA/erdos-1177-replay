@@ -15,5 +15,5 @@ require mathlib from git "https://github.com/leanprover-community/mathlib4.git" 
 lean_lib Erdos1177Replay where
   srcDir := "src"
   globs := #[.one `FC1177, .one `Erdos1177Bridge, .one `BridgeConversions,
-             .one `BridgeChromatic,
+             .one `BridgeChromatic, .one `BridgeUniform,
              .submodules `ErdosProblems, .submodules `FCVendored]
