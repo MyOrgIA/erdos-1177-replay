@@ -1,0 +1,33 @@
+erdos-1177-replay — Lean 4 replay package for Erdős Problem 1177
+==================================================================
+
+This package restates and proves, from existing published formalizations, the
+Formal Conjectures theorem `erdos_1177.parts.i/.ii/.iii`
+(google-deepmind/formal-conjectures, `FormalConjectures/ErdosProblems/1177.lean`,
+Apache License 2.0).
+
+Vendored third-party material (all Apache License 2.0):
+
+1. plby/lean-proofs — port of Eric Li's formalization of arXiv:2606.24882
+   (*A Resolution of Erdős Problems 593 and 1177: Obligatory Triple Systems
+   and Exact Spectra*) to Lean 4.33.0 / Mathlib, commit
+   `8822f7ddef30fadbd92e1c6ab4ed897af356af5e`, subtree
+   `src/latest/ErdosProblems/Erdos1177` (56 Lean files), vendored verbatim
+   under `src/ErdosProblems/Erdos1177/`. Mathematical credit: Eric Li (proof).
+   Port credit: plby.
+
+2. google-deepmind/formal-conjectures — FC library definitions
+   (`UniformHypergraph`, `HasAvoidingChromaticCardinal`, `chromaticCardinal`,
+   `Appears`) from `FormalConjecturesForMathlib/Combinatorics/{Hypergraph/{Basic,Finite,Uniform},SetFamily/PropertyB}.lean`,
+   vendored (tooling syntax stripped, import paths remapped) under
+   `src/FCVendored/`. Credit: The Formal Conjectures Authors.
+
+3. The FC theorem statements themselves (word-for-word restatement under
+   `src/FC1177.lean`, namespace renamed `Erdos1177` -> `FC1177` to avoid
+   collision with the vendored plby namespace; FC tooling syntax stripped).
+
+Mathlib (Apache 2.0) is required as a dependency, not vendored.
+
+Bridge code (`src/Erdos1177Bridge.lean`, controls) is original work of this
+replay. No claims of authorship of the underlying mathematics are made; see
+`reference/FC-1177.lean` for the untouched FC original.
