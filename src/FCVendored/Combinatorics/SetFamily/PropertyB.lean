@@ -13,12 +13,13 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 -/
-/-!
-# VENDORED (modified): stripped FC tooling syntax (`module`, `public import` ->
-# `import`, `@[expose] public section`), remapped FormalConjecturesForMathlib.* ->
-# FCVendored.*. Everything else byte-identical to upstream (Apache-2.0).
-# Upstream: google-deepmind/formal-conjectures @ main (lean-toolchain v4.36.0);
-# built here against mathlib v4.33.0.
+/-
+VENDORED (modified): stripped FC tooling syntax (`module`,
+`public import` -> `import`, `@[expose] public section`); remapped
+FormalConjecturesForMathlib.* -> FCVendored.*. Everything else
+byte-identical to upstream (Apache-2.0). Upstream:
+google-deepmind/formal-conjectures @ main (lean-toolchain v4.36.0);
+built here against mathlib v4.33.0.
 -/
 
 
