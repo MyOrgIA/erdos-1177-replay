@@ -111,7 +111,7 @@
       "configFile": "lakefile.lean"
     }
   ],
-  "name": "erdos-1177-replay",
+  "name": "«erdos-1177-replay»",
   "lakeDir": ".lake",
   "fixedToolchain": false
 }
