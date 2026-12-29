@@ -1,0 +1,40 @@
+===== bridge_check 2026-12-29T08:11:58Z =====
+[build] taskset -c 0-3 nice -n 10 timeout 14400 lake build
+warning: src/BridgeConversions.lean:88:10: '' starts on column 10, but all commands should start at the beginning of the line.
+
+Note: This linter can be disabled with `set_option linter.style.whitespace false`
+⚠ [8767/8770] Replayed BridgeChromatic
+warning: src/BridgeChromatic.lean:103:4: Try this: 
+  haveI̵
+
+The goal is a proposition, so `have` is preferred over `haveI`.
+The difference between `have` and `haveI` is that `haveI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: src/BridgeChromatic.lean:132:10: '' starts on column 10, but all commands should start at the beginning of the line.
+
+Note: This linter can be disabled with `set_option linter.style.whitespace false`
+⚠ [8768/8770] Replayed BridgeUniform
+warning: src/BridgeUniform.lean:32:12: please avoid 'open (scoped) Classical' statements: this can hide theorem statements which would be better stated with explicit decidability statements.
+Instead, use `open Classical in` for definitions or instances, the `classical` tactic for proofs.
+For theorem statements, either add missing decidability assumptions or use `open Classical in`.
+
+Note: This linter can be disabled with `set_option linter.style.openClassical false`
+warning: src/BridgeUniform.lean:113:13: `Set.mem_setOf_eq` has been deprecated: Use `Set.mem_ofPred_eq` instead
+warning: src/BridgeUniform.lean:194:10: '' starts on column 10, but all commands should start at the beginning of the line.
+
+Note: This linter can be disabled with `set_option linter.style.whitespace false`
+⚠ [8769/8770] Built Erdos1177Bridge (14s)
+warning: src/Erdos1177Bridge.lean:106:10: '' starts on column 10, but all commands should start at the beginning of the line.
+
+Note: This linter can be disabled with `set_option linter.style.whitespace false`
+Build completed successfully (8770 jobs).
+[build rc] 0
+[sorry-grep] bridge sources (expect none)
+  no sorry in bridge sources
+[axiom-audit] (DoD #2: expect propext, Classical.choice, Quot.sound; NO sorryAx)
+'FC1177.erdos_1177.parts.i' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FC1177.erdos_1177.parts.ii' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FC1177.erdos_1177.parts.iii' depends on axioms: [propext, Classical.choice, Quot.sound]
+===== END 2026-12-29T08:12:23Z =====

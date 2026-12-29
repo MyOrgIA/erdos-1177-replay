@@ -50,7 +50,7 @@ open Cardinal
 FTS/uniform-hypergraph re-packing and the chromatic + embedding bridge. -/
 theorem erdos_1177.parts.i : parts_i_statement := by
   intro W instW G h
-  have hfg : (ftsOfUniform G).FGnonempty (aleph 1 : Cardinal.{u}) :=
+  have hfg : (ftsOfUniform G).FGnonempty (aleph 1) :=
     hacc_iff_FGnonempty G |>.mp h
   obtain ⟨W₀, H₀, htri, hchrom, hnot, hW⟩ :=
     Erdos1177.problem_1177_part1_aleph_one (ftsOfUniform G) hfg
@@ -59,7 +59,7 @@ theorem erdos_1177.parts.i : parts_i_statement := by
   refine ⟨W₀, Classical.decEq W₀, uniformOfEdgeSet H₀.edges hu, ?_, ?_, ?_⟩
   · exact chromaticCardinal_eq_of_hasChromatic hchrom
   · rintro happ
-    exact hnot ((appears_iff_embeds_fts G (uniformOfEdgeSet H₀.edges hu)).mpr happ)
+    exact hnot ((appears_iff_embeds_fts G (uniformOfEdgeSet H₀.edges hu)).mp happ)
   · exact hW
 
 /-- Erdős #1177 part (2): the intersection assertion fails; the counterexample
@@ -67,15 +67,25 @@ is plby's `problem_1177_part2_aleph_one` pair, re-used through the
 vocabulary identification. -/
 theorem erdos_1177.parts.ii : parts_ii_statement := by
   intro hAll
-  obtain ⟨G₀, H₀, hg, hh, hnot⟩ := Erdos1177.problem_1177_part2_aleph_one.{u}
-  have hG : (ftsOfUniform (uniformOfFTS G₀)).HasAvoidingChromaticCardinal
-      (aleph 1 : Cardinal.{u}) :=
-    hacc_iff_FGnonempty _ |>.mpr hg
-  have hH : (ftsOfUniform (uniformOfFTS H₀)).HasAvoidingChromaticCardinal
-      (aleph 1 : Cardinal.{u}) :=
-    hacc_iff_FGnonempty _ |>.mpr hh
+  obtain ⟨G₀, H₀, hg, hh, hnot⟩ := Erdos1177.problem_1177_part2_aleph_one
+  have hG : (uniformOfFTS G₀).HasAvoidingChromaticCardinal (aleph 1) := by
+    obtain ⟨W, H, htri, hchrom, hnotG⟩ := hg
+    have hu : ∀ e ∈ H.edges, (e : Set W).encard = 3 :=
+      edgeSet_encard_three_of_isTripleSystem htri
+    refine ⟨W, Classical.decEq W, uniformOfEdgeSet H.edges hu,
+      chromaticCardinal_eq_of_hasChromatic hchrom, ?_⟩
+    rintro happ
+    exact hnotG ((appears_iff_embeds G₀ (uniformOfEdgeSet H.edges hu)).mpr happ)
+  have hH : (uniformOfFTS H₀).HasAvoidingChromaticCardinal (aleph 1) := by
+    obtain ⟨W, H, htri, hchrom, hnotH⟩ := hh
+    have hu : ∀ e ∈ H.edges, (e : Set W).encard = 3 :=
+      edgeSet_encard_three_of_isTripleSystem htri
+    refine ⟨W, Classical.decEq W, uniformOfEdgeSet H.edges hu,
+      chromaticCardinal_eq_of_hasChromatic hchrom, ?_⟩
+    rintro happ
+    exact hnotH ((appears_iff_embeds H₀ (uniformOfEdgeSet H.edges hu)).mpr happ)
   obtain ⟨V, decV, X, hX, hgX, hHX⟩ :=
-    hAll (uniformOfFTS G₀) (uniformOfFTS H₀) hG hH
+    hAll _ _ (uniformOfFTS G₀) (uniformOfFTS H₀) hG hH
   refine hnot ⟨V, mathlibHGToPlby X.toHypergraph, ?_, ?_, ?_, ?_⟩
   · intro e he
     exact (ncard_eq_three_iff_encard_eq_three (e := e)).mpr (X.uniform e he)
