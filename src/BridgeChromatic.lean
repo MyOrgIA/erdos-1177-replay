@@ -79,27 +79,38 @@ theorem chromaticCardinal_eq_of_hasChromatic {V : Type u} {X : UniformHypergraph
   exact IsLeast.csInf_eq hleast
 
 /-- The FC colorable-cardinal set of a `3`-uniform hypergraph is nonempty: if
-some edge exists the vertex type is inhabited and the identity coloring is
-proper; if there are no edges the empty function is proper. -/
+the vertex type is inhabited the identity coloring is proper; if it is empty
+every edge predicate is impossible and the empty coloring is proper. -/
 theorem colorableSet_nonempty {V : Type u} (X : UniformHypergraph V 3) :
     (colorableSet X).Nonempty := by
+  refine Set.nonempty_iff_ne_empty.mpr (fun hE => ?_)
   by_cases hV : Nonempty V
-  · obtain ⟨v⟩ := hV
-    refine ⟨#, v, rfl, id, fun e he => ?_⟩
-    have hpos : (0 : ℕ∞) < ∅.encard := by
-      have hp : (0 : ℕ∞) < e.encard := Set.encard_pos.mpr (by norm_num)
-      rw [X.uniform e he] at hp
-      exact hp
-    rw [Set.encard_empty] at hpos
-    exact absurd hpos (by decide)
-  ·    refine ⟨0, ⟨fun x => hV ⟨x⟩⟩, fun _ => Fin.elim0, ?_⟩
-    intro e he
-    have hpos : (0 : ℕ∞) < ∅.encard := by
-      have hp : (0 : ℕ∞) < e.encard := Set.encard_pos.mpr (by norm_num)
-      rw [X.uniform e he] at hp
-      exact hp
-    rw [Set.encard_empty] at hpos
-    exact absurd hpos (by decide)
+  · -- inhabited vertices: the identity coloring is proper (edges have ≥2 vertices)
+    obtain ⟨v⟩ := hV
+    have hprop : X.IsProperColoring (id : V → V) := by
+      intro e he
+      obtain ⟨a, b, c, hxy, hxz, hyz, he3⟩ := Set.encard_eq_three.mp (X.uniform e he)
+      have ha : a ∈ e := by rw [he3]; simp
+      have hb : b ∈ e := by rw [he3]; simp
+      refine ⟨a, ha, b, hb, ?_⟩
+      intro h
+      exact hxy (Function.injective_id h)
+    have key : (#V) ∈ colorableSet X := ⟨V, rfl, id, hprop⟩
+    rw [hE] at key
+    exact absurd key (Set.notMem_empty (Cardinal.mk V))
+  · -- no vertices: no 3-element edge can exist, so every edge claim is absurd
+    have hV0 : IsEmpty V := ⟨fun x => hV ⟨x⟩⟩
+    haveI : IsEmpty V := hV0
+    have e0 : V → PLift PEmpty := fun a => PLift.up (hV0.elim a)
+    have hprop : X.IsProperColoring e0 := by
+      intro e he
+      have h3 : (e : Set V).encard = 3 := X.uniform e he
+      obtain ⟨a, b, c, hxy, hxz, hyz, he3⟩ := Set.encard_eq_three.mp h3
+      exact hV0.elim a
+    have key : (0 : Cardinal.{u}) ∈ colorableSet X :=
+      ⟨PLift PEmpty, Cardinal.mk_eq_zero _, e0, hprop⟩
+    rw [hE] at key
+    exact absurd key (Set.notMem_empty (Cardinal.mk V))
 
 /-- **Hard direction**: if FC's `chromaticCardinal` of `X` is `κ`, then the
 re-packed hypergraph has plby chromatic number `κ`. The `sInf` is attained

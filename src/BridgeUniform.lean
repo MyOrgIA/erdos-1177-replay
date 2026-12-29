@@ -13,10 +13,10 @@ plby phrases the finite side as `Erdos1177.FTS` (a finite vertex type plus a
 `UniformHypergraph W 3` with `[Fintype W]`. This file converts the two
 presentations and identifies the key relations:
 
-* `ftsOfUniform` / `uniformOfFTS`: re-packings with identified edge sets
-  (after `mathlibHGToPlby`);
-* `appears_iff_embeds` / `embeds_uniformOfFTS`: FC `Appears` is exactly plby
-  `FTS.Embeds` under the re-packings;
+* `fcHGOfEdgeSet` / `uniformOfEdgeSet` / `uniformOfFTS`: re-packings of a bare
+  edge family with identified edge sets;
+* `appears_iff_embeds_fts` / `appears_iff_embeds`: FC `Appears` is exactly
+  plby `FTS.Embeds` under the re-packings (pattern first, host second);
 * `hacc_iff_FGnonempty`: FC `HasAvoidingChromaticCardinal` is exactly plby
   `FTS.FGnonempty` (chromatic correspondence from `BridgeChromatic` plus the
   embedding equivalence).
@@ -24,16 +24,41 @@ presentations and identifies the key relations:
 
 namespace FC1177
 
-universe u
-
 open Cardinal Set
+
+/-! ### One bare edge family, two hypergraph types -/
+
+/-- The bare edge family as an FC/mathlib hypergraph (full vertex set). -/
+def fcHGOfEdgeSet {V : Type} (es : Set (Set V)) : Hypergraph V :=
+  ⟨Set.univ, es, fun _ _ => Set.subset_univ _⟩
+
+@[simp] theorem fcHGOfEdgeSet_edgeSet {V : Type} (es : Set (Set V)) :
+    (fcHGOfEdgeSet es).edgeSet = es := rfl
+
+/-- A bare edge family of 3-element sets as a FC uniform hypergraph. -/
+def uniformOfEdgeSet {V : Type} (es : Set (Set V))
+    (hunif : ∀ e ∈ es, (e : Set V).encard = 3) : UniformHypergraph V 3 :=
+  ⟨fcHGOfEdgeSet es, rfl, hunif⟩
+
+@[simp] theorem uniformOfEdgeSet_edgeSet {V : Type} (es : Set (Set V))
+    (hunif : ∀ e ∈ es, (e : Set V).encard = 3) :
+    (uniformOfEdgeSet es hunif).toHypergraph.edgeSet = es := rfl
+
+@[simp] theorem mathlibHGToPlby_fcHG {V : Type} (es : Set (Set V)) :
+    (mathlibHGToPlby (fcHGOfEdgeSet es)).edges = es := rfl
+
+/-- Uniformity of a triple-system edge family, in FC (`encard`) vocabulary. -/
+theorem edgeSet_encard_three_of_isTripleSystem {V : Type} {H : Erdos1177.Hypergraph V}
+    (htri : H.IsTripleSystem) (e : Set V) (he : e ∈ H.edges) :
+    (e : Set V).encard = 3 :=
+  (ncard_eq_three_iff_encard_eq_three (e := e)).mpr (htri e he)
 
 /-! ### Finite uniform hypergraph -> plby FTS -/
 
 /-- A finite `3`-uniform hypergraph as a plby finite triple system: over a
 finite vertex type the edge set is a finite family of `Finset`-sized edges,
 and uniformity gives the three-vertex condition. -/
-noncomputable def ftsOfUniform {W : Type u} [Fintype W] (G : UniformHypergraph W 3) :
+noncomputable def ftsOfUniform {W : Type} [Fintype W] (G : UniformHypergraph W 3) :
     Erdos1177.FTS where
   V := W
   edges := (Finset.univ : Finset (Set W)).filter (fun e => e ∈ G.edgeSet) |>.image
@@ -47,13 +72,7 @@ noncomputable def ftsOfUniform {W : Type u} [Fintype W] (G : UniformHypergraph W
     rw [← hcard, Finite.encard_eq_coe_toFinset_card hfa]
     norm_cast
 
-/-- Definitional description of the converted edge set. -/
-theorem ftsOfUniform_edgeSet_eq {W : Type u} [Fintype W] (G : UniformHypergraph W 3) :
-    ((ftsOfUniform G).edges : Set (Set W)) =
-      ((Finset.univ : Finset (Set W)).filter (fun e => e ∈ G.edgeSet) |>.image
-        Set.Finite.toFinset).image (fun e => (e : Set W)) := rfl
-
-@[simp] theorem ftsOfUniform_edges {W : Type u} [Fintype W]
+@[simp] theorem ftsOfUniform_edges {W : Type} [Fintype W]
     (G : UniformHypergraph W 3) (e : Finset W) :
     e ∈ (ftsOfUniform G).edges ↔ (e : Set W) ∈ G.edgeSet := by
   constructor
@@ -73,85 +92,108 @@ theorem ftsOfUniform_edgeSet_eq {W : Type u} [Fintype W] (G : UniformHypergraph 
 def uniformOfFTS (F : Erdos1177.FTS) : UniformHypergraph F.V 3 :=
   UniformHypergraph.ofFinset F.edges fun e he => F.card3 e he
 
-theorem uniformFTS {F : Erdos1177.FTS} {e : Finset F.V} (he : e ∈ F.edges) :
-    (↑e : Set F.V).encard = (3 : ℕ∞) := by
-  have hfa : (e : Set F.V).Finite := e.finite_toSet
-  rw [← hfa.encard_eq_coe_toFinset_card, show hfa.toFinset = e from rfl]
-  exact_mod_cast F.card3 e he
-
-/-- The two re-packings have the same edge set (definitional). -/
-theorem uniformHG_edgeSet {F : Erdos1177.FTS} :
-    (uniformOfFTS F).toHypergraph.edgeSet = (F.edges : Set (Set F.V)) := rfl
+/-- The edge set of `uniformOfFTS F`: exactly the coerced finset edges. -/
+@[simp] theorem uniformHG_edgeSet {F : Erdos1177.FTS} :
+    (uniformOfFTS F).toHypergraph.edgeSet =
+      Set.image (fun t : Finset F.V => (t : Set F.V)) (F.edges : Set (Finset F.V)) := by
+  show {e | ∃ a ∈ (F.edges : Set (Finset F.V)), (a : Set F.V) = e} =
+      Set.image (fun t : Finset F.V => (t : Set F.V)) (F.edges : Set (Finset F.V))
+  ext e
+  simp [Set.mem_setOf, Set.mem_image]
 
 /-! ### Appearance = embedding -/
 
-/-- FC appearance of the converted finite hypergraph is exactly plby embedding. -/
-theorem appears_iff_embeds {W : Type u} [Fintype W] (G : UniformHypergraph W 3)
-    {V : Type u} (X : UniformHypergraph V 3) :
-    (ftsOfUniform G).Embeds X.toHypergraph ↔ G.Appears X := by
-  constructor
-  · rintro ⟨φ, hφ, hemb⟩
-    refine ⟨φ, hφ, ?_⟩
-    rw [Hypergraph.image, Set.image, Set.image]
-    intro y hy
-    obtain ⟨e, he, rfl⟩ := hy
-    have he' : (e : Set W) ∈ G.edgeSet := by
-      rw [← ftsOfUniform_edges]
-      exact Set.Finite.image φ e (Set.finite_toSet e)
-    rw [Set.mem_image, ← Set.image_image]
-    exact ⟨e, he', hemb e he'⟩
-  · rintro ⟨φ, hφ, happ⟩
-    refine ⟨φ, hφ, fun e he => ?_⟩
-    have key : ((e : Set W) '' φ) ∈ (Hypergraph.image G.toHypergraph φ).edgeSet :=
-      ⟨(e : Set W), by rw [← ftsOfUniform_edges]; exact Set.Finite.image φ e
-        (Set.finite_toSet e), rfl⟩
-    rw [Hypergraph.image, Set.image, Set.image, ← Set.image_image] at key
-    exact show ((e : Set W) '' φ) ∈ X.toHypergraph.edgeSet from happ _ key
+/-- Appearance only sees the edge set: two uniform hypergraphs on the same
+vertex type with equal edge sets appear identically in the host `X`. -/
+theorem appears_congr_left {W V : Type} (F F' : UniformHypergraph W 3)
+    (X : UniformHypergraph V 3)
+    (h : F.toHypergraph.edgeSet = F'.toHypergraph.edgeSet) :
+    (F.Appears X ↔ F'.Appears X) := by
+  refine ⟨fun ⟨φ, hφ, happ⟩ => ⟨φ, hφ, fun y hy => ?_⟩,
+    fun ⟨φ, hφ, happ⟩ => ⟨φ, hφ, fun y hy => ?_⟩⟩
+  · obtain ⟨e, he, rfl⟩ := Hypergraph.mem_edgeSet_image.mp hy
+    exact Hypergraph.mem_edgeSet_image.mpr ⟨e, h ▸ he, rfl⟩
+  · obtain ⟨e, he, rfl⟩ := Hypergraph.mem_edgeSet_image.mp hy
+    exact Hypergraph.mem_edgeSet_image.mpr ⟨e, h.symm ▸ he, rfl⟩
 
-/-- plby embedding of an FTS into the re-packed uniform hypergraph is exactly
-FC appearance. -/
-theorem embeds_uniformOfFTS {F : Erdos1177.FTS} {V : Type u} (X : UniformHypergraph V 3) :
-    F.Embeds (mathlibHGToPlby X.toHypergraph) ↔ F.Appears X := by
+/-- Round trip: converting a finite uniform hypergraph to an `FTS` and back
+preserves the edge set. -/
+theorem ftsUniform_roundTrip {W : Type} [Fintype W] (G : UniformHypergraph W 3) :
+    (uniformOfFTS (ftsOfUniform G)).toHypergraph.edgeSet = G.toHypergraph.edgeSet := by
+  have hmem : ∀ e : Set W, e ∈ (uniformOfFTS (ftsOfUniform G)).toHypergraph.edgeSet ↔
+      ∃ t ∈ (ftsOfUniform G).edges, (t : Set W) = e := by
+    intro e
+    show e ∈ {e | ∃ a ∈ ((ftsOfUniform G).edges : Set (Finset W)), (a : Set W) = e} ↔ _
+    simp [Set.mem_setOf]
+  ext e
   constructor
-  · rintro ⟨φ, hφ, hemb⟩
-    refine ⟨φ, hφ, ?_⟩
-    rw [Hypergraph.image, Set.image, Set.image]
-    intro y hy
-    obtain ⟨e, he, rfl⟩ := hy
-    rw [Set.mem_image, ← Set.image_image]
-    refine ⟨e, ?, hemb e he⟩
-    rw [uniformHG_edgeSet]
-    exact Set.mem_image_of_mem (fun e => (e : Set F.V)) he
+  · intro h
+    obtain ⟨t, ht, rfl⟩ := (hmem e).mp h
+    exact (ftsOfUniform_edges G t).mp ht
+  · intro h
+    have he3 : (e : Set W).encard = 3 := G.uniform e h
+    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Set.encard_eq_three.mp he3
+    have hco : (({a, b, c} : Finset W) : Set W) = ({a, b, c} : Set W) := by
+      ext x
+      simp
+    refine (hmem e).mpr ⟨({a, b, c} : Finset W), ?_, hco⟩
+    rw [ftsOfUniform_edges]
+    rw [← hco]
+    exact h
+
+/-- **Embedding/appearance identification (FTS-pattern form)**: plby
+`FTS.Embeds` of `F` into the re-packed uniform host is exactly FC `Appears`
+of `F` (as a uniform hypergraph) in the uniform host `X`. -/
+theorem appears_iff_embeds (F : Erdos1177.FTS) {V : Type}
+    (X : UniformHypergraph V 3) :
+    F.Embeds (mathlibHGToPlby X.toHypergraph) ↔ (uniformOfFTS F).Appears X := by
+  constructor
+  · rintro ⟨φ, hφ, hall⟩
+    refine ⟨φ, hφ, fun y hy => ?_⟩
+    obtain ⟨e, he, rfl⟩ := Hypergraph.mem_edgeSet_image.mp hy
+    rw [uniformHG_edgeSet] at he
+    obtain ⟨t, ht, rfl⟩ := he
+    exact hall t ht
   · rintro ⟨φ, hφ, happ⟩
-    refine ⟨φ, hφ, fun e he => ?_⟩
-    have key : ((e : Set F.V) '' φ) ∈
-        (Hypergraph.image (uniformOfFTS F).toHypergraph φ).edgeSet :=
-      ⟨(e : Set F.V), by rw [uniformHG_edgeSet]; exact he, rfl⟩
-    rw [Hypergraph.image, Set.image, Set.image, ← Set.image_image] at key
-    exact happ _ key
+    refine ⟨φ, hφ, fun y hy => ?_⟩
+    obtain ⟨e, he, rfl⟩ := Hypergraph.mem_edgeSet_image.mp hy
+    rw [uniformHG_edgeSet] at he
+    obtain ⟨t, ht, rfl⟩ := he
+    exact happ t ht
+
+/-- **Embedding/appearance identification (FC-pattern form)**: FC `Appears` of
+the finite uniform hypergraph `G` in the uniform host `X` is exactly plby
+`FTS.Embeds` of the converted `G` into the re-packed host. -/
+theorem appears_iff_embeds_fts {W : Type} [Fintype W] (G : UniformHypergraph W 3)
+    {V : Type} (X : UniformHypergraph V 3) :
+    G.Appears X ↔ (ftsOfUniform G).Embeds (mathlibHGToPlby X.toHypergraph) :=
+  (appears_congr_left G (uniformOfFTS (ftsOfUniform G)) X (ftsUniform_roundTrip G)).symm.trans
+    (appears_iff_embeds (ftsOfUniform G) X)
 
 /-! ### The vocabulary identification -/
 
 /-- **Vocabulary identification**: FC's `HasAvoidingChromaticCardinal` of a
 finite uniform hypergraph is exactly plby's `FTS.FGnonempty` of its converted
 finite triple system. -/
-theorem hacc_iff_FGnonempty {W : Type u} [Fintype W] (G : UniformHypergraph W 3)
-    {κ : Cardinal.{u}} :
+theorem hacc_iff_FGnonempty {W : Type} [Fintype W] (G : UniformHypergraph W 3)
+    {κ : Cardinal} :
     G.HasAvoidingChromaticCardinal κ ↔ (ftsOfUniform G).FGnonempty κ := by
   constructor
   · rintro ⟨V, decV, X, hX, hnot⟩
-    refine ⟨V, X.toHypergraph, ?_,
-      chromaticCardinal_eq_of_hasChromatic (X := X)
-        (hasChromatic_of_chromaticCardinal_eq (X := X) hX), ?_⟩
-    · rw [← isTripleSystem_mk_iff_isUniform_three]
+    have htri' : (mathlibHGToPlby X.toHypergraph).IsTripleSystem := by
       intro e he
-      exact X.uniform e he
-    · rintro hem
-      exact hnot (appears_iff_embeds G X |>.mpr hem)
+      exact (ncard_eq_three_iff_encard_eq_three (e := e)).mpr (X.uniform e he)
+    have hchrom' : (mathlibHGToPlby X.toHypergraph).HasChromatic κ :=
+      hasChromatic_of_chromaticCardinal_eq (X := X) hX
+    refine ⟨V, mathlibHGToPlby X.toHypergraph, htri', hchrom', ?_⟩
+    rintro hem
+    exact hnot ((appears_iff_embeds_fts G X).mpr hem)
   · rintro ⟨V, H, htri, hchrom, hnot⟩
-    refine ⟨V, FTS.decV _, uniformOfFTS ⟨⟨H.edges⟩⟩, ?_, ?_⟩
-    · exact chromaticCardinal_eq_of_hasChromatic hchrom
-    · rintro happ
-      exact hnot (embeds_uniformOfFTS ⟨⟨H.edges⟩⟩ |>.mp happ)
+    have hu : ∀ e ∈ H.edges, (e : Set V).encard = 3 :=
+      edgeSet_encard_three_of_isTripleSystem htri
+    let Xu : UniformHypergraph V 3 := uniformOfEdgeSet H.edges hu
+    refine ⟨V, Classical.decEq V, Xu, chromaticCardinal_eq_of_hasChromatic (X := Xu) hchrom, ?_⟩
+    rintro happ
+    exact hnot ((appears_iff_embeds_fts G Xu).mp happ)
 
 end FC1177
